@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AngleSharp</AssemblyName>
+    <RootNamespace>AngleSharp</RootNamespace>
+    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition=" '$(OS)' == 'Windows_NT' ">$(TargetFrameworks);net462;net472</TargetFrameworks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);SYSLIB0014</NoWarn>
+  </PropertyGroup>
+
+  <!-- Marks the package trimmable and AOT-compatible, and runs the trim, AOT and single-file
+       analyzers on every build. Only the .NETCoreApp targets support it; the SDK warns on the
+       others. Keyed on TargetFramework because TargetFrameworkIdentifier is not set yet when the
+       project's own properties are evaluated (the CodePages condition below is an item, so it can). -->
+  <PropertyGroup Condition=" '$(TargetFramework)' != 'netstandard2.0' And !$(TargetFramework.StartsWith('net4')) ">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- IsAotCompatible makes the SDK reference Microsoft.NET.ILLink.Tasks implicitly, at the version
+       its KnownILLinkPack table lists per target (8.0.x for net8.0, 10.0.x for net10.0). Two versions
+       of one package in one project make Visual Studio's NuGet Consolidate tab report it, so every
+       target uses the trimmer of the SDK doing the build instead; the SDK itself already shares one
+       trimmer across net5.0 to net7.0. Following the SDK's bundled version keeps it current without
+       pinning, and covers the next pair of targets too (net10.0 next to net11.0).
+       KnownILLinkPack is SDK-internal and undocumented: if an SDK renames or reshapes it, this goes
+       inert or fails the restore - drop it then, or once only one .NETCoreApp target is left. -->
+  <ItemGroup>
+    <KnownILLinkPack Update="Microsoft.NET.ILLink.Tasks" ILLinkPackVersion="$(BundledNETCoreAppPackageVersion)" />
+  </ItemGroup>
+
+  <PropertyGroup Label="Packaging">
+    <PackageProjectUrl>https://anglesharp.github.io</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>html;html5;css;css3;xml;dom;dom4;parser;engine;hypertext;markup;language;query;selector;attributes;linq;angle;bracket;web;internet;text;headless;browser</PackageTags>
+    <PackageReleaseNotes>https://github.com/AngleSharp/AngleSharp/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <RepositoryUrl>https://github.com/AngleSharp/AngleSharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ConfigureAwaitChecker.Analyzer" PrivateAssets="all" />
+    <PackageReference Include="Nullable" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Deliberately not $([MSBuild]::IsTargetFrameworkCompatible(...)): that intrinsic reflects into
+       NuGet.Frameworks, which fails whenever a tool evaluates this project in-process next to an older
+       NuGet (e.g. the Fallout build script). The identifier check is equivalent for our TargetFrameworks. -->
+  <ItemGroup Condition=" '$(TargetFrameworkIdentifier)' != '.NETCoreApp' ">
+    <PackageReference Include="System.Text.Encoding.CodePages" />
+  </ItemGroup>
+
+  <!-- The DOM registration generator: run on this assembly (CoreDom), and packed as an analyzer so
+       every library referencing AngleSharp gets the generator matching the contract it compiles
+       against. It is no dependency of the package (PrivateAssets), only part of it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\AngleSharp.Generators\AngleSharp.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="$(MSBuildThisFileDirectory)..\AngleSharp.Generators\bin\$(Configuration)\netstandard2.0\AngleSharp.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\..\logo.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AngleSharp.Core.Tests, PublicKey=002400000480000094000000060200000024000052534131000400000100010001adf274fa2b375134e8e4558d606f1a0f96f5cd0c6b99970f7cce9887477209d7c29f814e2508d8bd2526e99e8cd273bd1158a3984f1ea74830ec5329a77c6ff201a15edeb8b36ab046abd1bce211fe8dbb076d7d806f46b15bfda44def04ead0669971e96c5f666c9eda677f28824fff7aa90d32929ed91d529a7a41699893" />
+    <AssemblyAttribute Include="System.Runtime.InteropServices.ComVisibleAttribute">
+      <_Parameter1>false</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="AngleSharp.Attributes.GenerateDomRegistrationAttribute">
+      <_Parameter1>AngleSharp.Scripting.CoreDom</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>
